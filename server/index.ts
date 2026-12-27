@@ -1,14 +1,17 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apiRouter } from './routes.js';
+import { app } from './app.js';
 
-const app = express();
+// Carica .env se presente (OPENROUTER_API_KEY, PORT...)
+try {
+  process.loadEnvFile();
+} catch {
+  /* nessun file .env */
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
-
-app.use(express.json());
-app.use('/api', apiRouter);
 
 // In produzione Express serve anche il frontend compilato da Vite
 if (isProd) {
@@ -22,4 +25,7 @@ if (isProd) {
 
 app.listen(PORT, () => {
   console.log(`Server in ascolto su http://localhost:${PORT}`);
+  if (!process.env.OPENROUTER_API_KEY) {
+    console.warn('⚠️  OPENROUTER_API_KEY non impostata: la scansione foto non funzionerà. Aggiungila nel file .env');
+  }
 });

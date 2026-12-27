@@ -1,0 +1,722 @@
+import { extraRecipes } from './data-extra.js';
+import { dishIcons } from './dish-icons.js';
+
+// Catalogo statico del prototipo: ingredienti e ricette.
+// In una fase successiva la generazione/selezione delle ricette potrà essere delegata a un modello AI.
+
+export type Diet = 'vegetariana' | 'vegana' | 'senza-glutine';
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  emoji: string;
+  /** Ingredienti di dispensa che si danno per scontati (sale, olio...) */
+  staple?: boolean;
+  /** Mostrato tra i suggerimenti rapidi nella home */
+  popular?: boolean;
+  aliases?: string[];
+}
+
+export interface RecipeIngredient {
+  id: string;
+  qty?: number;
+  unit?: 'g' | 'ml' | 'pz' | 'cucchiai' | 'spicchi' | 'fette' | 'foglie';
+  optional?: boolean;
+}
+
+export interface Step {
+  text: string;
+  /** Minuti per il timer integrato, se il passo ne ha bisogno */
+  timer?: number;
+}
+
+/** Descrizione dell'icona del piatto: il client la disegna in stile render 3D anni 2000 */
+export interface DishIcon {
+  base: 'plate' | 'bowl' | 'pan' | 'pot' | 'tray' | 'board' | 'glass' | 'mug';
+  kind:
+    | 'pasta' | 'rice' | 'soup' | 'pieces' | 'slices' | 'stack' | 'cake' | 'bread' | 'salad' | 'omelette'
+    | 'mound' | 'wrap' | 'skewer' | 'fillet' | 'drink' | 'eggs' | 'layers' | 'balls' | 'burger' | 'pizza';
+  /** Colore principale del cibo */
+  food: string;
+  /** Colori di condimenti e pezzi */
+  accents?: string[];
+  /** Fogliolina verde sopra */
+  garnish?: boolean;
+}
+
+export interface Recipe {
+  id: string;
+  icon: DishIcon;
+  name: string;
+  emoji: string;
+  description: string;
+  time: number;
+  difficulty: 'Facile' | 'Media';
+  servings: number;
+  diets: Diet[];
+  ingredients: RecipeIngredient[];
+  steps: Step[];
+}
+
+export const ingredients: Ingredient[] = [
+  { id: 'pasta', name: 'Pasta', emoji: '🍝', popular: true, aliases: ['spaghetti', 'penne', 'fusilli', 'rigatoni'] },
+  { id: 'riso', name: 'Riso', emoji: '🍚', popular: true, aliases: ['carnaroli', 'arborio'] },
+  { id: 'pane', name: 'Pane', emoji: '🍞', popular: true, aliases: ['pagnotta', 'baguette'] },
+  { id: 'uova', name: 'Uova', emoji: '🥚', popular: true, aliases: ['uovo'] },
+  { id: 'latte', name: 'Latte', emoji: '🥛' },
+  { id: 'burro', name: 'Burro', emoji: '🧈' },
+  { id: 'parmigiano', name: 'Parmigiano', emoji: '🧀', popular: true, aliases: ['grana', 'formaggio grattugiato'] },
+  { id: 'pecorino', name: 'Pecorino', emoji: '🧀' },
+  { id: 'mozzarella', name: 'Mozzarella', emoji: '🧀', popular: true, aliases: ['fior di latte', 'bufala'] },
+  { id: 'ricotta', name: 'Ricotta', emoji: '🥣' },
+  { id: 'yogurt', name: 'Yogurt', emoji: '🥣' },
+  { id: 'pomodori', name: 'Pomodori', emoji: '🍅', popular: true, aliases: ['pomodoro', 'pomodorini', 'ciliegini'] },
+  { id: 'passata', name: 'Passata di pomodoro', emoji: '🥫', popular: true, aliases: ['salsa di pomodoro', 'pelati', 'sugo'] },
+  { id: 'cipolla', name: 'Cipolla', emoji: '🧅', popular: true, aliases: ['cipolle', 'scalogno'] },
+  { id: 'aglio', name: 'Aglio', emoji: '🧄', popular: true },
+  { id: 'patate', name: 'Patate', emoji: '🥔', popular: true, aliases: ['patata'] },
+  { id: 'zucchine', name: 'Zucchine', emoji: '🥒', popular: true, aliases: ['zucchina'] },
+  { id: 'melanzane', name: 'Melanzane', emoji: '🍆', aliases: ['melanzana'] },
+  { id: 'peperoni', name: 'Peperoni', emoji: '🫑', aliases: ['peperone'] },
+  { id: 'carote', name: 'Carote', emoji: '🥕', aliases: ['carota'] },
+  { id: 'piselli', name: 'Piselli', emoji: '🫛' },
+  { id: 'spinaci', name: 'Spinaci', emoji: '🥬' },
+  { id: 'broccoli', name: 'Broccoli', emoji: '🥦', aliases: ['broccolo'] },
+  { id: 'funghi', name: 'Funghi', emoji: '🍄', aliases: ['fungo', 'champignon', 'porcini'] },
+  { id: 'avocado', name: 'Avocado', emoji: '🥑' },
+  { id: 'basilico', name: 'Basilico', emoji: '🌿' },
+  { id: 'prezzemolo', name: 'Prezzemolo', emoji: '🌿' },
+  { id: 'limone', name: 'Limone', emoji: '🍋', aliases: ['limoni'] },
+  { id: 'peperoncino', name: 'Peperoncino', emoji: '🌶️' },
+  { id: 'pollo', name: 'Pollo', emoji: '🍗', popular: true, aliases: ['petto di pollo'] },
+  { id: 'guanciale', name: 'Guanciale', emoji: '🥓', aliases: ['pancetta'] },
+  { id: 'prosciutto', name: 'Prosciutto', emoji: '🍖', aliases: ['prosciutto cotto', 'prosciutto crudo'] },
+  { id: 'tonno', name: 'Tonno', emoji: '🐟', popular: true, aliases: ['tonno in scatola'] },
+  { id: 'ceci', name: 'Ceci', emoji: '🫘' },
+  { id: 'lenticchie', name: 'Lenticchie', emoji: '🫘' },
+  { id: 'farina', name: 'Farina', emoji: '🌾' },
+  { id: 'zucchero', name: 'Zucchero', emoji: '🍬' },
+  { id: 'mele', name: 'Mele', emoji: '🍎', aliases: ['mela'] },
+  { id: 'carne-macinata', name: 'Carne macinata', emoji: '🥩', popular: true, aliases: ['macinato', 'trita', 'carne trita'] },
+  { id: 'salsiccia', name: 'Salsiccia', emoji: '🌭', aliases: ['salsicce', 'luganega'] },
+  { id: 'merluzzo', name: 'Merluzzo', emoji: '🐟', aliases: ['pesce bianco', 'nasello', 'filetti di pesce', 'baccalà'] },
+  { id: 'salmone', name: 'Salmone', emoji: '🍣' },
+  { id: 'gamberi', name: 'Gamberi', emoji: '🦐', aliases: ['gamberetti', 'mazzancolle'] },
+  { id: 'zucca', name: 'Zucca', emoji: '🎃' },
+  { id: 'cavolfiore', name: 'Cavolfiore', emoji: '🥦' },
+  { id: 'lattuga', name: 'Insalata', emoji: '🥬', aliases: ['lattuga', 'iceberg', 'misticanza', 'rucola'] },
+  { id: 'cetrioli', name: 'Cetrioli', emoji: '🥒', aliases: ['cetriolo'] },
+  { id: 'olive', name: 'Olive', emoji: '🫒' },
+  { id: 'fagioli', name: 'Fagioli', emoji: '🫘', aliases: ['borlotti', 'cannellini'] },
+  { id: 'mais', name: 'Mais', emoji: '🌽', aliases: ['granturco'] },
+  { id: 'panna', name: 'Panna', emoji: '🥛', aliases: ['panna da cucina'] },
+  { id: 'lievito', name: 'Lievito', emoji: '🧁', aliases: ['lievito di birra', 'lievito per dolci'] },
+  { id: 'cacao', name: 'Cacao', emoji: '🍫', aliases: ['cioccolato'] },
+  { id: 'banane', name: 'Banane', emoji: '🍌', aliases: ['banana'] },
+  { id: 'fragole', name: 'Fragole', emoji: '🍓', aliases: ['fragola', 'frutti di bosco'] },
+  { id: 'piadina', name: 'Piadine', emoji: '🫓', aliases: ['piadina', 'tortilla', 'tortillas', 'wrap'] },
+  { id: 'pangrattato', name: 'Pangrattato', emoji: '🍞', aliases: ['pan grattato'] },
+  // Dispensa di base
+  { id: 'sale', name: 'Sale', emoji: '🧂', staple: true },
+  { id: 'pepe', name: 'Pepe', emoji: '⚫', staple: true },
+  { id: 'olio', name: 'Olio d’oliva', emoji: '🫒', staple: true, aliases: ['olio', 'olio extravergine', 'evo'] },
+];
+
+export type RecipeDef = Omit<Recipe, 'icon'>;
+
+const baseRecipes: RecipeDef[] = [
+  {
+    id: 'aglio-olio',
+    name: 'Spaghetti aglio, olio e peperoncino',
+    emoji: '🍝',
+    description: 'Il classico di mezzanotte: pochi ingredienti, tanto gusto.',
+    time: 15,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana'],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'aglio', qty: 2, unit: 'spicchi' },
+      { id: 'peperoncino', qty: 1, unit: 'pz' },
+      { id: 'olio', qty: 4, unit: 'cucchiai' },
+      { id: 'prezzemolo', optional: true },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Porta a bollore abbondante acqua salata e cuoci la pasta.', timer: 10 },
+      { text: 'Nel frattempo affetta l’aglio e spezzetta il peperoncino.' },
+      { text: 'In una padella scalda l’olio a fuoco basso con aglio e peperoncino, senza far bruciare l’aglio.', timer: 3 },
+      { text: 'Scola la pasta al dente tenendo da parte un mestolo di acqua di cottura.' },
+      { text: 'Salta la pasta in padella con un po’ di acqua di cottura finché si crea una cremina. Aggiungi il prezzemolo se lo hai.' },
+    ],
+  },
+  {
+    id: 'pasta-pomodoro',
+    name: 'Pasta al pomodoro e basilico',
+    emoji: '🍅',
+    description: 'Semplice, profumata, sempre giusta.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana'],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'passata', qty: 300, unit: 'ml' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'basilico', qty: 6, unit: 'foglie' },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'parmigiano', qty: 30, unit: 'g', optional: true },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Scalda l’olio in padella con lo spicchio d’aglio schiacciato per un minuto.', timer: 1 },
+      { text: 'Aggiungi la passata, sala e lascia sobbollire a fuoco basso.', timer: 10 },
+      { text: 'Intanto cuoci la pasta in acqua salata.', timer: 10 },
+      { text: 'Scola la pasta, versala nel sugo, aggiungi il basilico spezzettato e mescola. Parmigiano a piacere.' },
+    ],
+  },
+  {
+    id: 'carbonara',
+    name: 'Carbonara',
+    emoji: '🥓',
+    description: 'Cremosa senza panna: il segreto è il fuoco spento.',
+    time: 20,
+    difficulty: 'Media',
+    servings: 2,
+    diets: [],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'uova', qty: 3, unit: 'pz' },
+      { id: 'guanciale', qty: 100, unit: 'g' },
+      { id: 'pecorino', qty: 50, unit: 'g' },
+      { id: 'pepe' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Metti a bollire l’acqua salata e cuoci la pasta.', timer: 10 },
+      { text: 'Taglia il guanciale a listarelle e rosolalo in padella senza olio finché è croccante.', timer: 5 },
+      { text: 'In una ciotola sbatti le uova (2 tuorli + 1 intero) con il pecorino e tanto pepe.' },
+      { text: 'Scola la pasta e versala nella padella col guanciale, a fuoco SPENTO.' },
+      { text: 'Aggiungi la crema di uova e un goccio di acqua di cottura, mescola velocemente finché è cremosa.' },
+    ],
+  },
+  {
+    id: 'frittata-zucchine',
+    name: 'Frittata di zucchine',
+    emoji: '🍳',
+    description: 'Svuotafrigo perfetto, buona anche fredda.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'uova', qty: 4, unit: 'pz' },
+      { id: 'zucchine', qty: 2, unit: 'pz' },
+      { id: 'cipolla', qty: 0.5, unit: 'pz', optional: true },
+      { id: 'parmigiano', qty: 30, unit: 'g', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Taglia le zucchine a rondelle sottili (e la cipolla, se la usi).' },
+      { text: 'Falle appassire in padella con l’olio e un pizzico di sale.', timer: 6 },
+      { text: 'Sbatti le uova con il parmigiano e un pizzico di sale, poi versale sulle zucchine.' },
+      { text: 'Cuoci a fuoco basso con il coperchio.', timer: 6 },
+      { text: 'Gira la frittata aiutandoti con un piatto e cuoci l’altro lato.', timer: 3 },
+    ],
+  },
+  {
+    id: 'risotto-funghi',
+    name: 'Risotto ai funghi',
+    emoji: '🍄',
+    description: 'Avvolgente e cremoso, da mescolare con calma.',
+    time: 35,
+    difficulty: 'Media',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'riso', qty: 160, unit: 'g' },
+      { id: 'funghi', qty: 250, unit: 'g' },
+      { id: 'cipolla', qty: 0.5, unit: 'pz' },
+      { id: 'burro', qty: 30, unit: 'g' },
+      { id: 'parmigiano', qty: 40, unit: 'g' },
+      { id: 'aglio', qty: 1, unit: 'spicchi', optional: true },
+      { id: 'olio', qty: 1, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Scalda circa 1 litro di acqua salata (o brodo) e tienila calda.' },
+      { text: 'Pulisci e affetta i funghi, saltali in padella con olio e aglio.', timer: 6 },
+      { text: 'In una pentola fai appassire la cipolla tritata con metà del burro, poi tosta il riso.', timer: 2 },
+      { text: 'Aggiungi i funghi e porta a cottura il riso versando un mestolo di acqua calda alla volta, mescolando.', timer: 16 },
+      { text: 'A fuoco spento manteca con il burro rimasto e il parmigiano. Lascia riposare un minuto.', timer: 1 },
+    ],
+  },
+  {
+    id: 'pasta-ceci',
+    name: 'Pasta e ceci',
+    emoji: '🥣',
+    description: 'Piatto povero e confortante, pronto in mezz’ora.',
+    time: 30,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana'],
+    ingredients: [
+      { id: 'pasta', qty: 140, unit: 'g' },
+      { id: 'ceci', qty: 240, unit: 'g' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'passata', qty: 2, unit: 'cucchiai', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+      { id: 'pepe' },
+    ],
+    steps: [
+      { text: 'Soffriggi l’aglio nell’olio, poi aggiungi i ceci scolati (e la passata se la usi).', timer: 3 },
+      { text: 'Copri con circa 700 ml di acqua, sala e cuoci. Frulla metà dei ceci per renderla cremosa.', timer: 10 },
+      { text: 'Butta la pasta direttamente nella pentola e cuocila mescolando spesso, aggiungendo acqua se serve.', timer: 10 },
+      { text: 'Servi con un filo d’olio a crudo e pepe.' },
+    ],
+  },
+  {
+    id: 'bruschette',
+    name: 'Bruschette al pomodoro',
+    emoji: '🍞',
+    description: 'Pane croccante e pomodoro fresco, in dieci minuti.',
+    time: 10,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana'],
+    ingredients: [
+      { id: 'pane', qty: 4, unit: 'fette' },
+      { id: 'pomodori', qty: 3, unit: 'pz' },
+      { id: 'aglio', qty: 1, unit: 'spicchi', optional: true },
+      { id: 'basilico', qty: 4, unit: 'foglie', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Taglia i pomodori a cubetti e condiscili con olio, sale e basilico.' },
+      { text: 'Tosta le fette di pane in padella, al forno o nel tostapane.', timer: 4 },
+      { text: 'Strofina l’aglio sul pane caldo e copri con i pomodori.' },
+    ],
+  },
+  {
+    id: 'insalata-ceci-tonno',
+    name: 'Insalata di ceci e tonno',
+    emoji: '🥗',
+    description: 'Fresca e proteica, zero fornelli.',
+    time: 10,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['senza-glutine'],
+    ingredients: [
+      { id: 'ceci', qty: 240, unit: 'g' },
+      { id: 'tonno', qty: 160, unit: 'g' },
+      { id: 'pomodori', qty: 2, unit: 'pz', optional: true },
+      { id: 'cipolla', qty: 0.5, unit: 'pz', optional: true },
+      { id: 'limone', qty: 0.5, unit: 'pz', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Sciacqua e scola bene i ceci.' },
+      { text: 'Aggiungi il tonno sgocciolato, i pomodori a pezzi e la cipolla affettata sottile.' },
+      { text: 'Condisci con olio, sale e succo di limone. Mescola e servi.' },
+    ],
+  },
+  {
+    id: 'patate-forno',
+    name: 'Patate al forno',
+    emoji: '🥔',
+    description: 'Croccanti fuori, morbide dentro.',
+    time: 45,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana', 'senza-glutine'],
+    ingredients: [
+      { id: 'patate', qty: 600, unit: 'g' },
+      { id: 'aglio', qty: 2, unit: 'spicchi', optional: true },
+      { id: 'prezzemolo', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Accendi il forno a 200 °C.' },
+      { text: 'Taglia le patate a spicchi, sciacquale e asciugale bene.' },
+      { text: 'Condiscile in una teglia con olio, sale e aglio in camicia.' },
+      { text: 'Inforna, girandole a metà cottura.', timer: 40 },
+      { text: 'Completa con prezzemolo tritato.' },
+    ],
+  },
+  {
+    id: 'pollo-limone',
+    name: 'Pollo al limone',
+    emoji: '🍋',
+    description: 'Bocconcini teneri con una salsina agrumata.',
+    time: 25,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: [],
+    ingredients: [
+      { id: 'pollo', qty: 350, unit: 'g' },
+      { id: 'limone', qty: 1, unit: 'pz' },
+      { id: 'farina', qty: 2, unit: 'cucchiai' },
+      { id: 'burro', qty: 20, unit: 'g' },
+      { id: 'prezzemolo', optional: true },
+      { id: 'olio', qty: 1, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Taglia il pollo a bocconcini e passalo nella farina.' },
+      { text: 'Rosolalo in padella con olio e burro a fuoco vivace.', timer: 6 },
+      { text: 'Aggiungi il succo di limone e un goccio d’acqua, sala e cuoci finché la salsa si addensa.', timer: 5 },
+      { text: 'Spolvera con prezzemolo e servi caldo.' },
+    ],
+  },
+  {
+    id: 'pasta-tonno',
+    name: 'Pasta al tonno',
+    emoji: '🐟',
+    description: 'Dispensa salvacena, pronta in un attimo.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: [],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'tonno', qty: 160, unit: 'g' },
+      { id: 'passata', qty: 250, unit: 'ml' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'prezzemolo', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Cuoci la pasta in acqua salata.', timer: 10 },
+      { text: 'Intanto soffriggi l’aglio nell’olio, aggiungi la passata e cuoci.', timer: 8 },
+      { text: 'Unisci il tonno sgocciolato negli ultimi due minuti.', timer: 2 },
+      { text: 'Scola la pasta, saltala nel sugo e completa con prezzemolo.' },
+    ],
+  },
+  {
+    id: 'uova-purgatorio',
+    name: 'Uova in purgatorio',
+    emoji: '🥚',
+    description: 'Uova cotte nel pomodoro, da fare la scarpetta.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'uova', qty: 4, unit: 'pz' },
+      { id: 'passata', qty: 400, unit: 'ml' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'basilico', optional: true },
+      { id: 'pane', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'In padella scalda olio e aglio, poi aggiungi la passata e un pizzico di sale.', timer: 8 },
+      { text: 'Crea quattro piccoli incavi nel sugo e rompi un uovo in ciascuno.' },
+      { text: 'Copri e cuoci a fuoco basso finché l’albume è rappreso.', timer: 6 },
+      { text: 'Completa con basilico e servi con pane.' },
+    ],
+  },
+  {
+    id: 'caprese',
+    name: 'Insalata caprese',
+    emoji: '🧀',
+    description: 'Tre colori, cinque minuti.',
+    time: 5,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'pomodori', qty: 2, unit: 'pz' },
+      { id: 'mozzarella', qty: 250, unit: 'g' },
+      { id: 'basilico', qty: 6, unit: 'foglie' },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Affetta pomodori e mozzarella.' },
+      { text: 'Alternali nel piatto con le foglie di basilico.' },
+      { text: 'Condisci con olio e un pizzico di sale.' },
+    ],
+  },
+  {
+    id: 'vellutata-zucchine',
+    name: 'Vellutata di zucchine e patate',
+    emoji: '🥒',
+    description: 'Leggera e cremosa, senza panna.',
+    time: 30,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana', 'senza-glutine'],
+    ingredients: [
+      { id: 'zucchine', qty: 3, unit: 'pz' },
+      { id: 'patate', qty: 1, unit: 'pz' },
+      { id: 'cipolla', qty: 0.5, unit: 'pz' },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'parmigiano', optional: true },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Taglia a pezzi zucchine, patata e cipolla.' },
+      { text: 'Falli insaporire in pentola con l’olio.', timer: 3 },
+      { text: 'Copri a filo con acqua, sala e cuoci finché la patata è morbida.', timer: 20 },
+      { text: 'Frulla tutto con un frullatore a immersione. Parmigiano a piacere.' },
+    ],
+  },
+  {
+    id: 'pasta-zucchine-ricotta',
+    name: 'Pasta zucchine e ricotta',
+    emoji: '🥒',
+    description: 'Cremosa e delicata, piace a tutti.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana'],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'zucchine', qty: 2, unit: 'pz' },
+      { id: 'ricotta', qty: 150, unit: 'g' },
+      { id: 'parmigiano', qty: 20, unit: 'g', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+      { id: 'pepe' },
+    ],
+    steps: [
+      { text: 'Cuoci la pasta in acqua salata.', timer: 10 },
+      { text: 'Intanto grattugia o taglia sottili le zucchine e saltale in padella con l’olio.', timer: 6 },
+      { text: 'Stempera la ricotta con un mestolino di acqua di cottura, sale e pepe.' },
+      { text: 'Scola la pasta e mescolala con zucchine e crema di ricotta. Parmigiano a piacere.' },
+    ],
+  },
+  {
+    id: 'pancake',
+    name: 'Pancake soffici',
+    emoji: '🥞',
+    description: 'Colazione della domenica, anche di martedì.',
+    time: 20,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana'],
+    ingredients: [
+      { id: 'farina', qty: 150, unit: 'g' },
+      { id: 'uova', qty: 1, unit: 'pz' },
+      { id: 'latte', qty: 200, unit: 'ml' },
+      { id: 'zucchero', qty: 1, unit: 'cucchiai' },
+      { id: 'burro', qty: 20, unit: 'g' },
+      { id: 'yogurt', optional: true },
+    ],
+    steps: [
+      { text: 'Sciogli il burro. In una ciotola sbatti uovo, latte, zucchero e burro fuso.' },
+      { text: 'Aggiungi la farina poco alla volta fino a ottenere una pastella liscia.' },
+      { text: 'Scalda una padella antiaderente leggermente unta.' },
+      { text: 'Versa un mestolino di pastella: quando compaiono le bollicine giralo.', timer: 2 },
+      { text: 'Servi con yogurt, frutta o quello che preferisci.' },
+    ],
+  },
+  {
+    id: 'parmigiana-veloce',
+    name: 'Parmigiana veloce',
+    emoji: '🍆',
+    description: 'La versione al forno, senza frittura.',
+    time: 50,
+    difficulty: 'Media',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'melanzane', qty: 2, unit: 'pz' },
+      { id: 'passata', qty: 400, unit: 'ml' },
+      { id: 'mozzarella', qty: 200, unit: 'g' },
+      { id: 'parmigiano', qty: 50, unit: 'g' },
+      { id: 'basilico', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Accendi il forno a 200 °C. Affetta le melanzane per il lungo.' },
+      { text: 'Spennellale d’olio e grigliale in forno o su piastra.', timer: 15 },
+      { text: 'Condisci la passata con sale e basilico.' },
+      { text: 'In una teglia alterna strati di sugo, melanzane, mozzarella e parmigiano.' },
+      { text: 'Inforna finché è dorata in superficie.', timer: 25 },
+    ],
+  },
+  {
+    id: 'zuppa-lenticchie',
+    name: 'Zuppa di lenticchie',
+    emoji: '🫘',
+    description: 'Calda e nutriente, migliora il giorno dopo.',
+    time: 40,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana', 'senza-glutine'],
+    ingredients: [
+      { id: 'lenticchie', qty: 240, unit: 'g' },
+      { id: 'carote', qty: 1, unit: 'pz' },
+      { id: 'cipolla', qty: 0.5, unit: 'pz' },
+      { id: 'passata', qty: 3, unit: 'cucchiai', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Trita carota e cipolla e falle soffriggere nell’olio.', timer: 5 },
+      { text: 'Aggiungi le lenticchie (e la passata), copri con acqua e sala.' },
+      { text: 'Cuoci a fuoco basso col coperchio, aggiungendo acqua se serve.', timer: 30 },
+      { text: 'Servi con un filo d’olio a crudo.' },
+    ],
+  },
+  {
+    id: 'riso-saltato',
+    name: 'Riso saltato con verdure e uova',
+    emoji: '🍚',
+    description: 'Ideale con il riso avanzato del giorno prima.',
+    time: 25,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'riso', qty: 160, unit: 'g' },
+      { id: 'uova', qty: 2, unit: 'pz' },
+      { id: 'carote', qty: 1, unit: 'pz' },
+      { id: 'piselli', qty: 100, unit: 'g', optional: true },
+      { id: 'cipolla', qty: 0.5, unit: 'pz' },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Lessa il riso in acqua salata, scolalo e lascialo raffreddare (salta se è avanzato).', timer: 14 },
+      { text: 'Salta in padella cipolla, carota a cubetti e piselli con l’olio.', timer: 5 },
+      { text: 'Sposta le verdure di lato, strapazza le uova nello spazio libero.', timer: 1 },
+      { text: 'Aggiungi il riso e salta tutto a fuoco vivace per un paio di minuti.', timer: 2 },
+    ],
+  },
+  {
+    id: 'toast-avocado',
+    name: 'Toast avocado e uovo',
+    emoji: '🥑',
+    description: 'Colazione salata o pranzo veloce.',
+    time: 10,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana'],
+    ingredients: [
+      { id: 'pane', qty: 2, unit: 'fette' },
+      { id: 'avocado', qty: 1, unit: 'pz' },
+      { id: 'uova', qty: 2, unit: 'pz' },
+      { id: 'limone', optional: true },
+      { id: 'sale' },
+      { id: 'pepe' },
+    ],
+    steps: [
+      { text: 'Tosta il pane.', timer: 3 },
+      { text: 'Schiaccia l’avocado con sale, pepe e qualche goccia di limone.' },
+      { text: 'Cuoci le uova all’occhio di bue in padella.', timer: 4 },
+      { text: 'Spalma l’avocado sul pane e completa con l’uovo.' },
+    ],
+  },
+  {
+    id: 'spinaci-uova',
+    name: 'Spinaci saltati con uova',
+    emoji: '🥬',
+    description: 'Un secondo leggero e veloce.',
+    time: 15,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'senza-glutine'],
+    ingredients: [
+      { id: 'spinaci', qty: 400, unit: 'g' },
+      { id: 'uova', qty: 3, unit: 'pz' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'parmigiano', qty: 20, unit: 'g', optional: true },
+      { id: 'olio', qty: 2, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Scalda olio e aglio in padella e aggiungi gli spinaci lavati.' },
+      { text: 'Falli appassire mescolando, poi sala.', timer: 4 },
+      { text: 'Aggiungi le uova sbattute con il parmigiano e mescola finché si rapprendono.', timer: 2 },
+    ],
+  },
+  {
+    id: 'broccoli-pasta',
+    name: 'Pasta con broccoli',
+    emoji: '🥦',
+    description: 'Il broccolo diventa un sugo cremoso.',
+    time: 25,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana'],
+    ingredients: [
+      { id: 'pasta', qty: 180, unit: 'g' },
+      { id: 'broccoli', qty: 400, unit: 'g' },
+      { id: 'aglio', qty: 1, unit: 'spicchi' },
+      { id: 'peperoncino', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Lessa le cimette di broccolo in acqua salata.', timer: 6 },
+      { text: 'Nella stessa acqua cuoci la pasta.', timer: 10 },
+      { text: 'Intanto schiaccia i broccoli in padella con olio, aglio e peperoncino.' },
+      { text: 'Scola la pasta e mantecala con i broccoli e un po’ di acqua di cottura.' },
+    ],
+  },
+  {
+    id: 'peperonata',
+    name: 'Peperonata',
+    emoji: '🫑',
+    description: 'Contorno dolce e colorato.',
+    time: 35,
+    difficulty: 'Facile',
+    servings: 2,
+    diets: ['vegetariana', 'vegana', 'senza-glutine'],
+    ingredients: [
+      { id: 'peperoni', qty: 3, unit: 'pz' },
+      { id: 'cipolla', qty: 1, unit: 'pz' },
+      { id: 'passata', qty: 150, unit: 'ml' },
+      { id: 'patate', qty: 1, unit: 'pz', optional: true },
+      { id: 'olio', qty: 3, unit: 'cucchiai' },
+      { id: 'sale' },
+    ],
+    steps: [
+      { text: 'Taglia peperoni e cipolla a falde (e la patata a cubetti, se la usi).' },
+      { text: 'Falli appassire in padella con l’olio.', timer: 10 },
+      { text: 'Aggiungi la passata, sala e cuoci col coperchio a fuoco basso.', timer: 20 },
+    ],
+  },
+  {
+    id: 'torta-mele',
+    name: 'Torta di mele facile',
+    emoji: '🍎',
+    description: 'Il profumo di casa, in una ciotola sola.',
+    time: 55,
+    difficulty: 'Media',
+    servings: 6,
+    diets: ['vegetariana'],
+    ingredients: [
+      { id: 'mele', qty: 3, unit: 'pz' },
+      { id: 'farina', qty: 200, unit: 'g' },
+      { id: 'uova', qty: 2, unit: 'pz' },
+      { id: 'zucchero', qty: 120, unit: 'g' },
+      { id: 'latte', qty: 100, unit: 'ml' },
+      { id: 'burro', qty: 80, unit: 'g' },
+      { id: 'limone', optional: true },
+    ],
+    steps: [
+      { text: 'Accendi il forno a 180 °C e imburra una tortiera.' },
+      { text: 'Sbatti uova e zucchero finché sono spumosi, poi aggiungi burro fuso e latte.' },
+      { text: 'Incorpora la farina (con mezza bustina di lievito se l’hai) e la scorza di limone.' },
+      { text: 'Versa nella tortiera e copri con le mele a fettine.' },
+      { text: 'Inforna. Fai la prova stecchino prima di sfornare.', timer: 40 },
+    ],
+  },
+];
+
+export const recipes: Recipe[] = [...baseRecipes, ...extraRecipes].map((r) => ({
+  ...r,
+  icon: dishIcons[r.id] ?? { base: 'plate', kind: 'mound', food: '#d9b26b' },
+}));
